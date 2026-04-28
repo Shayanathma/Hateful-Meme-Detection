@@ -1,0 +1,271 @@
+@import url("https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Grotesk:wght@400;500;700&display=swap");
+
+:root {
+  --bg-1: #e8e5dc;
+  --bg-2: #f6f2eb;
+  --card: rgba(255, 253, 247, 0.92);
+  --ink: #101216;
+  --muted: #4f545e;
+  --accent: #d94d1a;
+  --accent-2: #0f4c5c;
+  --border: rgba(16, 18, 22, 0.16);
+  --danger: #a2191f;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: "Space Grotesk", sans-serif;
+  color: var(--ink);
+  background: linear-gradient(130deg, var(--bg-1), var(--bg-2));
+  min-height: 100vh;
+}
+
+.page-shell {
+  position: relative;
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+}
+
+.bg-mesh {
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  background-image: radial-gradient(circle at 12% 12%, rgba(217, 77, 26, 0.2), transparent 22%),
+    radial-gradient(circle at 86% 18%, rgba(15, 76, 92, 0.17), transparent 26%),
+    radial-gradient(circle at 65% 80%, rgba(255, 178, 115, 0.28), transparent 28%);
+}
+
+.app-card {
+  position: relative;
+  width: min(980px, 100%);
+  background: var(--card);
+  backdrop-filter: blur(10px);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  box-shadow: 0 14px 44px rgba(0, 0, 0, 0.13);
+  padding: 28px;
+  animation: lift-in 450ms ease-out;
+}
+
+.eyebrow {
+  margin: 0;
+  text-transform: uppercase;
+  letter-spacing: 0.18em;
+  color: var(--accent-2);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+h1 {
+  margin: 8px 0 4px;
+  font-size: clamp(38px, 5vw, 64px);
+  line-height: 0.95;
+  text-transform: uppercase;
+  font-family: "Bebas Neue", sans-serif;
+  letter-spacing: 0.02em;
+}
+
+.subtitle {
+  margin: 0 0 20px;
+  color: var(--muted);
+  max-width: 72ch;
+}
+
+.uploader-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+}
+
+.drop-zone {
+  display: grid;
+  align-content: center;
+  justify-items: start;
+  gap: 6px;
+  min-height: 220px;
+  border: 2px dashed var(--border);
+  border-radius: 18px;
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.55);
+  transition: border-color 0.25s ease;
+}
+
+.drop-zone:hover {
+  border-color: var(--accent);
+}
+
+.drop-zone input {
+  width: 100%;
+}
+
+.drop-zone span {
+  font-weight: 700;
+}
+
+.drop-zone small {
+  color: var(--muted);
+}
+
+.preview-zone {
+  border-radius: 18px;
+  border: 1px solid var(--border);
+  min-height: 220px;
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  background: linear-gradient(160deg, #f1ede6, #e5ded3);
+}
+
+.preview-zone:focus-visible {
+  outline: 3px solid rgba(15, 76, 92, 0.35);
+  outline-offset: 2px;
+}
+
+.preview-zone img {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.paste-note {
+  margin: 10px 0 0;
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.text-panel {
+  margin-top: 14px;
+  display: grid;
+  gap: 8px;
+}
+
+.text-panel label {
+  font-weight: 600;
+}
+
+textarea {
+  width: 100%;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  padding: 10px 12px;
+  font: inherit;
+  resize: vertical;
+}
+
+button {
+  justify-self: start;
+  border: 0;
+  border-radius: 999px;
+  background: linear-gradient(90deg, var(--accent), #ff8f3d);
+  color: #fff;
+  padding: 11px 18px;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+button:hover {
+  transform: translateY(-2px);
+}
+
+button:disabled {
+  cursor: not-allowed;
+  opacity: 0.7;
+  transform: none;
+}
+
+.error-box {
+  margin-top: 12px;
+  color: var(--danger);
+  font-weight: 700;
+}
+
+.result-card {
+  margin-top: 18px;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 16px;
+  background: rgba(255, 255, 255, 0.84);
+  animation: reveal 300ms ease-out;
+}
+
+.result-card h2 {
+  margin: 0 0 10px;
+}
+
+.metrics {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+
+.metrics article {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 10px;
+  background: #fff;
+}
+
+.metrics span {
+  display: block;
+  color: var(--muted);
+  margin-bottom: 4px;
+  font-size: 13px;
+}
+
+.metrics strong {
+  font-size: 22px;
+}
+
+.ocr-output h3 {
+  margin: 14px 0 4px;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.ocr-output p {
+  margin: 0;
+  color: var(--ink);
+}
+
+@keyframes lift-in {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes reveal {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 800px) {
+  .app-card {
+    padding: 18px;
+    border-radius: 18px;
+  }
+
+  .uploader-grid,
+  .metrics {
+    grid-template-columns: 1fr;
+  }
+}
