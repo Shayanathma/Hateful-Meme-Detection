@@ -2,10 +2,22 @@
 
 A multimodal hateful meme classification project using OpenAI's CLIP image-text representations, custom fusion layers, and ensemble inference.
 
+The training notebook was run on Kaggle using 2x T4 GPUs. End-to-end training across all experiments (from baseline to final ensemble) took 15+ hours while iterating over different hyperparameters.
+
 This repository includes:
 - A training notebook for the full modeling pipeline.
 - A FastAPI backend for prediction.
 - OCR-based automatic text extraction from memes.
+
+## Tech Stack 🛠️
+- PyTorch
+- HuggingFace Transformers (CLIP)
+- FastAPI
+- EasyOCR
+- NumPy / Pandas
+- Kaggle (training environment)
+
+Note: Trained model weights are not included in this repo due to their size.
 
 ## Project Goal 🎯
 
@@ -17,7 +29,7 @@ Predict whether a meme is hateful or not hateful by jointly using:
 
 Below are the core features and a step-by-step description of how an input meme flows through the system from raw data to final prediction.
 
-Features
+### Features:
 - Uses CLIP (image + text encoders) to produce aligned embeddings for both modalities.
 - Caches CLIP features to make training of the fusion head fast and repeatable.
 - Lightweight Adapter blocks refine per-modality embeddings before fusion.
@@ -25,7 +37,7 @@ Features
 - Regularization: feature-space mixup, label smoothing, and auxiliary unimodal penalties.
 - Ensemble of seed-trained heads for robust inference.
 
-Step-by-step process (how the model works)
+### Step-by-step process (how the model works)
 
 1) Data ingestion
 - Read dataset splits (train / dev / test) from JSONL files containing image paths and meme text.
@@ -81,6 +93,32 @@ Figure: Hateful Meme Model architecture — adapter blocks, bidirectional cross-
 
 The training workflow is implemented in the notebook:
 - Notebook: model_training.ipynb
+
+### Dataset
+
+- Source: Hateful Memes Dataset (Facebook AI) — https://github.com/facebookresearch/mmf/tree/main/projects/hateful_memes
+- Description: Binary hateful / non-hateful labels on image+text memes (approx. 10k samples across train/dev/test splits).
+- License & Usage: Follow the dataset's license and attribution requirements; do not redistribute the dataset files unless the dataset license allows it. Include a citation when using the data in papers or demos.
+- Preprocessing: Images are resized to 224×224 for CLIP encoding; OCR-extracted text is lower-cased and lightly normalized (punctuation trimmed).
+
+### Citation
+
+Please cite the Hateful Memes paper when using this dataset or the models trained on it:
+
+Kiela, D., Firooz, H., Mohan A., Goswami, V., Singh, A., Ringshia P. & Testuggine, D. (2020). The Hateful Memes Challenge: Detecting Hate Speech in Multimodal Memes. arXiv preprint arXiv:2005.04790
+
+BibTeX:
+
+```
+@article{kiela2020hateful,
+  title={The Hateful Memes Challenge: Detecting Hate Speech in Multimodal Memes},
+  author={Kiela, Douwe and Firooz, Hamed and Mohan, Aravind and Goswami, Vedanuj and Singh, Amanpreet and Ringshia, Pratik and  Testuggine, Davide},
+  journal={arXiv preprint arXiv:2005.04790},
+  year={2020}
+}
+```
+
+Links: https://arxiv.org/abs/2005.04790 | https://github.com/facebookresearch/mmf/tree/main/projects/hateful_memes
 
 High-level steps:
 - Load dataset splits from JSONL files.
@@ -156,6 +194,24 @@ Improvements relative to ResNet + BERT (Accuracy / AUROC):
 ![Metrics summary](images/metrics.png)
 
 Figure: Summary of accuracy, AUROC and other metrics for final model.
+
+## Sample Predictions 📸
+
+**Sample 1 (input)**
+
+![Sample 1 input](images/sample%201.png)
+
+**Sample 1 (output)**
+
+![Sample 1 output](images/sample%201%20output.png)
+
+**Sample 2 (input)**
+
+![Sample 2 input](images/sample%202.png)
+
+**Sample 2 (output)**
+
+![Sample 2 output](images/sample%202%20output.png)
 
 ## Future Improvements 🔬
 

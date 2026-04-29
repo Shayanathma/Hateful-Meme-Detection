@@ -14,7 +14,6 @@ import easyocr
 # -------------------------
 DEVICE = "mps" if torch.backends.mps.is_available() else "cpu"
 
-
 # -------------------------
 # ADAPTER BLOCK
 # -------------------------
@@ -31,7 +30,6 @@ class AdapterBlock(nn.Module):
 
     def forward(self, x):
         return self.net(x)
-
 
 # -------------------------
 # CROSS MODAL FUSION
@@ -63,7 +61,6 @@ class CrossModalFusion(nn.Module):
         fused = torch.cat([img_out, txt_out, img_out * txt_out], dim=-1)
         return fused
 
-
 # -------------------------
 # FINAL MODEL
 # -------------------------
@@ -90,11 +87,11 @@ class HatefulMemeModel(nn.Module):
             nn.Linear(256, 1),
         )
 
+        # needed for checkpoint compatibility
         self.img_only_head = nn.Linear(D, 1)
         self.txt_only_head = nn.Linear(D, 1)
 
     def forward(self, input_ids, attention_mask, pixel_values):
-        # Correctly run CLIP image-text forward pass
         outputs = self.clip(
             input_ids=input_ids,
             attention_mask=attention_mask,
@@ -116,12 +113,10 @@ class HatefulMemeModel(nn.Module):
 
         return logit
 
-
 # -------------------------
 # LOAD PROCESSOR
 # -------------------------
 processor = CLIPProcessor.from_pretrained("openai/clip-vit-large-patch14")
-
 
 # -------------------------
 # LOAD ENSEMBLE MODELS
@@ -129,9 +124,9 @@ processor = CLIPProcessor.from_pretrained("openai/clip-vit-large-patch14")
 print("Loading ensemble models...")
 
 model_paths = [
-    "best_model_seed42.pt",
-    "best_model_seed55.pt",
-    "best_model_seed68.pt"
+    "./models/best_model_seed42.pt",
+    "./models/best_model_seed55.pt",
+    "./models/best_model_seed68.pt"
 ]
 
 models = []
@@ -141,27 +136,26 @@ for path in model_paths:
 
     sd = torch.load(path, map_location=DEVICE)
 
+    # strict=False required for compatibility
     model.load_state_dict(sd, strict=False)
 
     model.eval()
     models.append(model)
 
-print("✅ Models loaded successfully!")
-
+print(" Models loaded successfully!")
 
 # -------------------------
-# OCR READER
+# OCR READER (FIXED DEVICE)
 # -------------------------
 print("Loading OCR engine...")
-ocr_reader = easyocr.Reader(["en"], gpu=torch.cuda.is_available())
-print("✅ OCR engine loaded successfully!")
-
+ocr_reader = easyocr.Reader(["en"], gpu=False)
+print(" OCR engine loaded successfully!")
 
 # -------------------------
 # PREDICTION FUNCTION
 # -------------------------
 def run_ensemble_prediction(image, text):
-    text = text if text.strip() else " "
+    text = text.strip()
 
     inputs = processor(
         text=[text],
@@ -183,26 +177,27 @@ def run_ensemble_prediction(image, text):
             prob = torch.sigmoid(logit).item()
             preds.append(prob)
 
-    final_prob = np.mean(preds)
-    hateful_probability = float(final_prob)
-    non_hateful_probability = float(1.0 - final_prob)
+    final_prob = float(np.mean(preds))
 
     return {
         "label": "Hateful Meme" if final_prob > 0.5 else "Not Hateful",
-        "hateful_probability": hateful_probability,
-        "non_hateful_probability": non_hateful_probability,
+        "confidence": final_prob if final_prob > 0.5 else (1 - final_prob),
+        "hateful_probability": final_prob,
+        "non_hateful_probability": 1 - final_prob,
         "individual_model_probs": [float(p) for p in preds],
     }
 
-
+# -------------------------
+# OCR
+# -------------------------
 def extract_text_from_image(image: Image.Image):
-    # EasyOCR expects numpy image input
     image_np = np.array(image)
     extracted = ocr_reader.readtext(image_np, detail=0, paragraph=True)
+
     if not extracted:
         return ""
-    return " ".join([str(item).strip() for item in extracted if str(item).strip()])
 
+    return " ".join([str(x).strip() for x in extracted if str(x).strip()])
 
 # -------------------------
 # FASTAPI APP
@@ -217,37 +212,51 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-
 @app.get("/health")
 def health_check():
-    return {"status": "ok", "device": DEVICE, "models_loaded": len(models)}
-
+    return {
+        "status": "ok",
+        "device": DEVICE,
+        "models_loaded": len(models)
+    }
 
 @app.post("/predict")
 async def predict(
     image: UploadFile = File(...),
-    text_override: str = Form(default=""),
+    text_override: str = Form(default="")
 ):
     if not image.content_type or not image.content_type.startswith("image/"):
-        raise HTTPException(status_code=400, detail="Uploaded file must be an image.")
+        raise HTTPException(status_code=400, detail="File must be an image")
 
     try:
         image_bytes = await image.read()
         pil_image = Image.open(io.BytesIO(image_bytes)).convert("RGB")
-    except Exception as exc:
-        raise HTTPException(status_code=400, detail="Could not read uploaded image.") from exc
+    except:
+        raise HTTPException(status_code=400, detail="Invalid image file")
 
-    extracted_text = extract_text_from_image(pil_image)
-    used_text = text_override.strip() if text_override.strip() else extracted_text
+    manual_text = text_override.strip()
+
+    if manual_text:
+        used_text = manual_text
+        extracted_text = ""
+    else:
+        extracted_text = extract_text_from_image(pil_image)
+        used_text = extracted_text.strip()
+
+        # FIX: allow empty text fallback
+        if not used_text:
+            used_text = ""
 
     prediction = run_ensemble_prediction(pil_image, used_text)
-    prediction["extracted_text"] = extracted_text
+
     prediction["used_text"] = used_text
+    prediction["extracted_text"] = extracted_text
 
     return prediction
 
-
+# -------------------------
+# RUN SERVER
+# -------------------------
 if __name__ == "__main__":
     import uvicorn
-
-    uvicorn.run("app:app", host="0.0.0.0", port=8000, reload=False)
+    uvicorn.run(app, host="0.0.0.0", port=8000)
